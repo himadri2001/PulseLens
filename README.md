@@ -70,13 +70,7 @@
 3. Tap the APK to install *(allow **Install unknown apps** if prompted by Android)*.
 
 > **Maintainer note:** To publish a new Release directly from GitHub, open **Actions → Publish APK Release → Run workflow** (or push a version tag like `v1.0.0`).
-
-### Option 2: From GitHub Actions (Latest Debug Build)
-1. Go to the [**Actions**](https://github.com/himadri2001/Pulse/actions/workflows/build-apk.yml) tab and select the latest green **Build Debug APK** run.
-2. Scroll to **Artifacts** and download **`PulseLens-debug-apk`**.
-3. Extract the zip on your device and install `app-debug.apk`.
-
----
+> 
 
 ## 🛠 Tech Stack
 
