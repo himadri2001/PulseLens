@@ -1,0 +1,6 @@
+{
+  "name": "PulseLens",
+  "description": "Remote photoplethysmography (rPPG) camera biometric monitor for heart rate, respiratory rate, and SpO2 with real-time waveform charts, dark mode, and CSV/JSON export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
