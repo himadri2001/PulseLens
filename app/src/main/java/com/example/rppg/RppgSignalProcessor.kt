@@ -83,6 +83,9 @@ class RppgSignalProcessor(
     rightCheekRgb: RoiRgbValues? = null,
     imuMotionEnergy: Double = 0.0,
   ): RppgProcessingOutput? {
+    if (!red.isFinite() || !green.isFinite() || !blue.isFinite()) {
+      return null
+    }
     if (samples.isNotEmpty() && timestampSec <= samples.last().tSec) {
       return null
     }

@@ -838,7 +838,7 @@ private fun VitalMetricsRow(
             String.format(Locale.US, "PI %.2f%% • Cal", snapshot.perfusionIndexPct)
           kotlin.math.abs(calibrationOffset) > 0.05f ->
             String.format(Locale.US, "Cal %+.1f%%", calibrationOffset)
-          else -> "Tap to calibrate"
+          else -> "Calibrate"
         },
       accentColor = bio.spo2Cyan,
       icon = Icons.Rounded.Bloodtype,

@@ -311,7 +311,9 @@ object DspUtils {
     val imag = DoubleArray(fftSize)
 
     val n = minOf(signal.size, fftSize)
-    val meanVal = if (n > 0) signal.take(n).average() else 0.0
+    var sum = 0.0
+    for (i in 0 until n) sum += signal[i]
+    val meanVal = if (n > 0) sum / n else 0.0
     for (i in 0 until n) {
       val hann = if (n > 1) 0.5 * (1.0 - cos(2.0 * PI * i / (n - 1))) else 1.0
       real[i] = (signal[i] - meanVal) * hann

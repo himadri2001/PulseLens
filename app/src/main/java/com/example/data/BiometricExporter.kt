@@ -210,9 +210,10 @@ object BiometricExporter {
   }
 
   private fun csvEscape(raw: String): String {
-    val clean = raw.replace("\"", "\"\"").replace("\n", " ")
+    val clean = raw.replace("\"", "\"\"").replace("\r", " ").replace("\n", " ")
     return if (clean.contains(",") || clean.contains("\"")) "\"$clean\"" else clean
   }
 
-  private fun formatFloat(value: Float): String = String.format(Locale.US, "%.2f", value)
+  private fun formatFloat(value: Float): String =
+    if (value.isFinite()) String.format(Locale.US, "%.2f", value) else "0.00"
 }

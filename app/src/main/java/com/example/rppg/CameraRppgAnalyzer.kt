@@ -113,6 +113,8 @@ class CameraRppgAnalyzer(
       frameCounter++
 
       if (captureMode == CaptureMode.CONTACT_FINGERTIP_PPG) {
+        cachedMeshRois = null
+        cachedLegacyFaceRoi = null
         val fingerRoi = NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f)
         val stats =
           extractSkinMaskedRgb(
@@ -302,17 +304,19 @@ class CameraRppgAnalyzer(
     tsNs: Long,
   ) {
     val detector = faceMeshDetector
-    if (detector == null || isClosed) {
+    if (detector == null || isClosed || srcW <= 0 || srcH <= 0) {
       meshBusy.set(false)
       return
     }
+    var bitmap: Bitmap? = null
     try {
       val uprightW = if (rotationDegrees == 90 || rotationDegrees == 270) srcH else srcW
       val uprightH = if (rotationDegrees == 90 || rotationDegrees == 270) srcW else srcH
       val targetW = 192
       val targetH = ((uprightH.toFloat() / uprightW.toFloat()) * targetW).roundToInt().coerceAtLeast(120)
 
-      val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+      val createdBitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+      bitmap = createdBitmap
       val pixels = IntArray(targetW * targetH)
       val limit = buffer.limit()
       for (dy in 0 until targetH) {
@@ -321,7 +325,7 @@ class CameraRppgAnalyzer(
           val u = (dx + 0.5f) / targetW
           val (sx, sy) = mapUprightToSource(u, v, srcW, srcH, rotationDegrees)
           val idx = sy * rowStride + sx * pixelStride
-          if (idx + 2 < limit) {
+          if (idx >= 0 && idx + 2 < limit) {
             val r = buffer.get(idx).toInt() and 0xFF
             val g = buffer.get(idx + 1).toInt() and 0xFF
             val b = buffer.get(idx + 2).toInt() and 0xFF
@@ -329,8 +333,8 @@ class CameraRppgAnalyzer(
           }
         }
       }
-      bitmap.setPixels(pixels, 0, targetW, 0, 0, targetW, targetH)
-      val inputImage = InputImage.fromBitmap(bitmap, 0)
+      createdBitmap.setPixels(pixels, 0, targetW, 0, 0, targetW, targetH)
+      val inputImage = InputImage.fromBitmap(createdBitmap, 0)
 
       detector
         .process(inputImage)
@@ -344,10 +348,11 @@ class CameraRppgAnalyzer(
           }
         }
         .addOnCompleteListener {
-          if (!bitmap.isRecycled) bitmap.recycle()
+          if (!createdBitmap.isRecycled) createdBitmap.recycle()
           meshBusy.set(false)
         }
     } catch (_: Throwable) {
+      bitmap?.let { if (!it.isRecycled) it.recycle() }
       meshBusy.set(false)
     }
   }
@@ -432,6 +437,7 @@ class CameraRppgAnalyzer(
     pixelStride: Int,
     rotationDegrees: Int,
   ): FaceUprightRois? {
+    if (srcW <= 0 || srcH <= 0) return null
     val uprightW = if (rotationDegrees == 90 || rotationDegrees == 270) srcH else srcW
     val uprightH = if (rotationDegrees == 90 || rotationDegrees == 270) srcW else srcH
 
@@ -440,6 +446,7 @@ class CameraRppgAnalyzer(
 
     val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
     val pixels = IntArray(targetW * targetH)
+    val limit = buffer.limit()
 
     for (dy in 0 until targetH) {
       val v = (dy + 0.5f) / targetH
@@ -447,10 +454,12 @@ class CameraRppgAnalyzer(
         val u = (dx + 0.5f) / targetW
         val (sx, sy) = mapUprightToSource(u, v, srcW, srcH, rotationDegrees)
         val idx = sy * rowStride + sx * pixelStride
-        val r = buffer.get(idx).toInt() and 0xFF
-        val g = buffer.get(idx + 1).toInt() and 0xFF
-        val b = buffer.get(idx + 2).toInt() and 0xFF
-        pixels[dy * targetW + dx] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        if (idx >= 0 && idx + 2 < limit) {
+          val r = buffer.get(idx).toInt() and 0xFF
+          val g = buffer.get(idx + 1).toInt() and 0xFF
+          val b = buffer.get(idx + 2).toInt() and 0xFF
+          pixels[dy * targetW + dx] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
       }
     }
     bitmap.setPixels(pixels, 0, targetW, 0, 0, targetW, targetH)
